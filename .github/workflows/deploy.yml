@@ -1,8 +1,9 @@
-name: Deploy RKM Electric to GitHub Pages
+﻿name: Deploy RKM Electric
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -18,10 +19,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Node.js
+      - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -32,18 +33,25 @@ jobs:
       - name: Build website
         run: npm run build
 
-      - name: Upload GitHub Pages artifact
+      - name: Verify production HTML
+        run: |
+          test -f dist/index.html
+          test -f dist/assets/index-BfCWFRKs.js
+          ! grep -q '/src/main.tsx' dist/index.html
+          cat dist/index.html
+
+      - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist
 
   deploy:
+    needs: build
+    runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
     steps:
-      - name: Deploy to GitHub Pages
+      - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
